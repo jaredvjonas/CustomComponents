@@ -16,12 +16,14 @@ public static class SalvageSummary
     }
 
     private static readonly Dictionary<string, Item> carried = new();
+    private static readonly List<KeyValuePair<string, string>> swaps = new();
     private static Contract contract;
 
     internal static void Start(Contract current)
     {
         contract = current;
         carried.Clear();
+        swaps.Clear();
     }
 
     // Components of the player's own lost mechs can go to another list: those are not offered, so they don't count
@@ -39,6 +41,15 @@ public static class SalvageSummary
 
         item.Count++;
         item.Def ??= component.Def;
+    }
+
+    // TKT-170: an item the base game replaced with a better one
+    internal static void Swapped(MechComponentDef original, MechComponentDef replacement)
+    {
+        if (contract != null)
+        {
+            swaps.Add(new KeyValuePair<string, string>(original.Description.Id, replacement.Description.Id));
+        }
     }
 
     [HarmonyPostfix]
@@ -65,17 +76,29 @@ public static class SalvageSummary
             .ToDictionary(x => x.Key, x => x.Sum(y => y.Count));
 
         log.Log($"SALVAGE SUMMARY for {__instance.Name} (before LootMagnet stacks or holds back items)");
+        foreach (var swap in swaps)
+        {
+            log.Log($"  UPGRADED: {swap.Key} swapped for {swap.Value}");
+        }
+
         foreach (var pair in carried.OrderBy(x => x.Key))
         {
             offered.TryGetValue(pair.Key, out var left);
             offered.Remove(pair.Key);
-            var reason = left < pair.Value.Count ? " - DROPPED: " + Reason(pair.Value.Def, cullLevel) : "";
+            var away = swaps.Count(x => x.Key == pair.Key);
+            var arrived = swaps.Count(x => x.Value == pair.Key);
+            var reason = away > 0 || arrived > 0 ? $" ({away} swapped away, {arrived} swapped in)" : "";
+            if (left - arrived + away < pair.Value.Count)
+            {
+                reason += " - DROPPED: " + Reason(pair.Value.Def, cullLevel);
+            }
+
             log.Log($"  {pair.Key}: carried {pair.Value.Count}, offered {left}{reason}");
         }
 
         foreach (var pair in offered.OrderBy(x => x.Key))
         {
-            log.Log($"  {pair.Key}: offered {pair.Value} (mech part, or random upgrade of a carried item)");
+            log.Log($"  {pair.Key}: offered {pair.Value} (mech part, upgrade of a carried item, or a replacement set by the mod)");
         }
     }
 
@@ -101,6 +124,6 @@ public static class SalvageSummary
             return $"too rare (Rarity {def.Description.Rarity}, limit {cullLevel})";
         }
 
-        return "unknown (random upgrade or another filter)";
+        return "unknown (another filter)";
     }
 }
