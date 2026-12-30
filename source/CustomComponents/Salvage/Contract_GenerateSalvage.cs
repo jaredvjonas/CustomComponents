@@ -9,6 +9,10 @@ namespace CustomComponents;
 [HarmonyPatch(typeof(Contract), "GenerateSalvage")]
 public static class Contract_GenerateSalvage
 {
+    // IrianTech (TKT-175): for IrTechCore's salvage summary. ComponentCarried comes before any filter.
+    public static event Action<Contract> SalvageStarted;
+    public static event Action<BaseComponentRef, List<SalvageDef>> ComponentCarried;
+
     public static bool IsDestroyed(MechDef mech)
     {
         if (mech.IsDestroyed)
@@ -83,7 +87,7 @@ public static class Contract_GenerateSalvage
         }
 
         __runOriginal = false;
-        SalvageSummary.Start(__instance);
+        SalvageStarted?.Invoke(__instance);
 
         Log.SalvageProcess.Trace?.Log($"Start GenerateSalvage for {__instance.Name}");
 
@@ -263,7 +267,7 @@ public static class Contract_GenerateSalvage
                 }
                 foreach (var component in unit.mech.Inventory)
                 {
-                    SalvageSummary.Carried(component, ___finalPotentialSalvage);
+                    ComponentCarried?.Invoke(component, ___finalPotentialSalvage);
                     Log.SalvageProcess.Trace?.Log($"--- Adding vehicle component {component.ComponentDefID}");
                     contract.AddMechComponentToSalvage(___finalPotentialSalvage, component.Def, ComponentDamageLevel.Functional, false,
                         Constants, simgame.NetworkRandom);
@@ -275,7 +279,7 @@ public static class Contract_GenerateSalvage
                 Log.SalvageProcess.Trace?.Log($"-- Vehicle {vechicle?.Chassis?.Description?.Name}");
                 foreach (var component in vechicle.Inventory)
                 {
-                    SalvageSummary.Carried(component, ___finalPotentialSalvage);
+                    ComponentCarried?.Invoke(component, ___finalPotentialSalvage);
                     Log.SalvageProcess.Trace?.Log($"--- Adding vehicle component {component.ComponentDefID}");
                     contract.AddMechComponentToSalvage(___finalPotentialSalvage, component.Def, ComponentDamageLevel.Functional, false,
                         Constants, simgame.NetworkRandom);
@@ -402,7 +406,7 @@ public static class Contract_GenerateSalvage
                 // state).
                 foreach (var component in mech.Inventory)
                 {
-                    SalvageSummary.Carried(component, salvage);
+                    ComponentCarried?.Invoke(component, salvage);
                     var def = component.Def;
 
                     // A missing/unresolved def would reach CheckDefaults as null and be logged as
