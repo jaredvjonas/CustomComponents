@@ -66,7 +66,7 @@ public class TonnageLimited : SimpleCustomComponent, IMechLabFilter, IMechValida
 
     public void ValidateMech(Dictionary<MechValidationType, List<Text>> errors, MechValidationLevel validationLevel, MechDef mechDef, MechComponentRef componentRef)
     {
-        if (mechDef.Chassis.Tonnage < Min && mechDef.Chassis.Tonnage > Max)
+        if (mechDef.Chassis.Tonnage < Min || mechDef.Chassis.Tonnage > Max)
 
         {
             if (Min == Max)

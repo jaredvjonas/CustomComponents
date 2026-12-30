@@ -183,7 +183,7 @@ public class Category : SimpleCustomComponent, IOnLoaded, IReplaceValidateDrop,
 
         foreach (var item in to_remove.Select(i => i.item))
         {
-            changes.Enqueue(new Change_Remove(item.Item.ComponentDefID, location));
+            changes.Enqueue(new Change_Remove(item.Item.ComponentDefID, item.Location));
         }
 
         return string.Empty;
